@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f2a17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AIC Survey">
+<title>AI Caddie Survey</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="simBanner" class="simbanner" hidden>SIMULATION &middot; test data only, kept separate</div>
+
+<!-- Opening screen -->
+<section id="home" class="screen">
+  <header class="homehead">
+    <div class="appname">AI Caddie Survey</div>
+    <div class="sub">Course data verification &middot; <span id="appVersion"></span></div>
+  </header>
+  <div id="courseList" class="courses"></div>
+  <div class="homeactions">
+    <button id="btnStart" class="big primary">Start Survey</button>
+    <button id="btnResume" class="big">Resume Survey</button>
+    <button id="btnReview" class="big">Review Progress</button>
+    <button id="btnBackup" class="big">Export / Backup</button>
+  </div>
+  <div id="homeNotes" class="notes"></div>
+  <div class="homefoot">
+    <button id="btnOffline" class="small">Prepare course for offline survey</button>
+    <label class="switch"><input type="checkbox" id="simToggle"> Simulation mode (desktop testing)</label>
+    <div class="notes" style="padding:0">Course map data &copy; OpenStreetMap contributors (ODbL) &middot; Imagery: USDA NAIP 2023 (public domain)</div>
+  </div>
+</section>
+
+<!-- Survey screen -->
+<section id="survey" class="screen" hidden>
+  <header class="bar">
+    <button id="btnHome" class="icon" aria-label="End survey and go home">&#8962;</button>
+    <button id="btnPrev" class="icon nav" aria-label="Previous hole">&#8249;</button>
+    <button id="holeTitle" class="holetitle"><span id="courseName"></span><b id="holeName"></b></button>
+    <button id="btnNext" class="icon nav" aria-label="Next hole">&#8250;</button>
+  </header>
+  <button id="gpsPill" class="gpspill off" aria-live="polite"><span class="shape">&#9675;</span> <span id="gpsText">GPS OFF &mdash; tap to turn on</span></button>
+  <div id="suggest" class="suggest" hidden></div>
+  <div id="mapWrap" class="mapwrap">
+    <canvas id="map"></canvas>
+    <div id="mapMsg" class="mapmsg" hidden></div>
+    <div class="mapbtns">
+      <button id="btnFit" class="icon sm" aria-label="Fit hole">&#9635;</button>
+      <button id="btnOrient" class="icon sm" aria-label="Toggle orientation">&#8593;</button>
+      <button id="btnMe" class="icon sm" aria-label="Centre on my position">&#9673;</button>
+    </div>
+  </div>
+  <div id="hud" class="hud" hidden></div>
+  <div id="selBar" class="selbar"><span id="selText">Tap a feature on the map, or use &#8943; &rsaquo; Features</span></div>
+  <nav id="actions" class="actions">
+    <button id="actVerify">Verify</button>
+    <button id="actCapture">Capture</button>
+    <button id="actTrace">Trace</button>
+    <button id="actUndo">Undo</button>
+    <button id="actMore" aria-label="More">&#8943;</button>
+  </nav>
+</section>
+
+<!-- Review / progress -->
+<section id="review" class="screen" hidden>
+  <header class="bar">
+    <button id="btnRevBack" class="icon" aria-label="Back">&#8249;</button>
+    <div class="title" id="reviewTitle">Survey progress</div>
+  </header>
+  <div id="reviewBody" class="scroll"></div>
+</section>
+
+<!-- Export / backup -->
+<section id="backup" class="screen" hidden>
+  <header class="bar">
+    <button id="btnBakBack" class="icon" aria-label="Back">&#8249;</button>
+    <div class="title">Export / Backup</div>
+  </header>
+  <div id="backupBody" class="scroll"></div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</section>
+
+<div id="sheetBack" class="sheetback" hidden></div>
+<div id="sheet" class="sheet" hidden role="dialog"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/geo.js"></script>
+<script src="js/gpsproc.js"></script>
+<script src="js/model.js"></script>
+<script src="js/store.js"></script>
+<script src="js/gps.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

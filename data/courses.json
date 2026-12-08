@@ -1,0 +1,47 @@
+{
+ "schema": "aic-survey/index@1",
+ "app_version": "1.0.0",
+ "courses": [
+  {
+   "id": "falmouth-osprey",
+   "name": "Falmouth 18",
+   "long_name": "Falmouth CC - Osprey (Championship 18)",
+   "holes": 18,
+   "version": "5842f9725eb1b93a",
+   "files": [
+    "data/falmouth-osprey.json",
+    "data/img/naip2023_falmouth_1m.jpg"
+   ],
+   "imagery": true,
+   "status": "available",
+   "note": null
+  },
+  {
+   "id": "falmouth-talon",
+   "name": "Falmouth Talon 9",
+   "long_name": "Falmouth CC - Talon (9 holes)",
+   "holes": 9,
+   "version": "495a4b0ed7b9708b",
+   "files": [
+    "data/falmouth-talon.json",
+    "data/img/naip2023_falmouth_1m.jpg"
+   ],
+   "imagery": true,
+   "status": "available",
+   "note": null
+  },
+  {
+   "id": "pocasset",
+   "name": "Pocasset 18",
+   "long_name": "Pocasset Golf Club (18)",
+   "holes": 18,
+   "version": "6183010c853776f4",
+   "files": [
+    "data/pocasset.json"
+   ],
+   "imagery": false,
+   "status": "available",
+   "note": "No georeferenced aerial imagery in the repository: vector map only."
+  }
+ ]
+}
