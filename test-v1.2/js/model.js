@@ -267,6 +267,12 @@
       if (opts && opts.real && r.sim) errs.push('record ' + r.id + ' is SIMULATED and cannot be imported into real survey data');
     });
     o.measurements.forEach(function (m, i) { if (!m.id || !Array.isArray(m.readings)) errs.push('measurement ' + i + ' malformed'); if (opts && opts.real && m.sim) errs.push('measurement ' + m.id + ' is simulated'); });
+    if (opts && opts.real) {   // practice never enters the real survey, not even as an unfinished trace, photo or checklist tick
+      var simRd = function (l) { return (l || []).some(function (q) { return q && (q.sim || q.src === 'sim'); }); };
+      if (o.simulation) errs.push('this is a PRACTICE (simulation) backup');
+      (o.drafts || []).concat(o.photos || [], o.visits || [], o.sessions).forEach(function (d) { if (d.sim || simRd(d.raw) || simRd(d.readings)) errs.push('practice data: ' + (d.id || d.key)); });
+      o.measurements.forEach(function (m) { if (!m.sim && simRd(m.readings)) errs.push('measurement ' + m.id + ' holds simulated readings'); });
+    }
     return errs;
   }
   /* classify incoming records against existing ones (by id). Nothing is overwritten unless the incoming

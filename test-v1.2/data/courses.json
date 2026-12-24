@@ -1,6 +1,6 @@
 {
  "schema": "aic-survey/index@1",
- "app_version": "1.2.0-test.2",
+ "app_version": "1.2.0-test.3",
  "courses": [
   {
    "id": "falmouth-osprey",

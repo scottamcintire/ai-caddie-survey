@@ -72,9 +72,9 @@
   function centroid(g) {
     var v = vertices(g), b = bbox(v);
     if (g.type === 'Polygon') {
-      var P = g.coordinates[0], a = 0, cx = 0, cy = 0;
+      var o = g.coordinates[0][0], P = g.coordinates[0].map(function (q) { return [q[0] - o[0], q[1] - o[1]]; }), a = 0, cx = 0, cy = 0;   // from the first corner: raw degrees lose metres to rounding
       for (var i = 0; i < P.length - 1; i++) { var cr = P[i][0] * P[i + 1][1] - P[i + 1][0] * P[i][1]; a += cr; cx += (P[i][0] + P[i + 1][0]) * cr; cy += (P[i][1] + P[i + 1][1]) * cr; }
-      if (Math.abs(a) > 1e-9) return [cx / (3 * a), cy / (3 * a)];
+      if (Math.abs(a) > 1e-12) return [o[0] + cx / (3 * a), o[1] + cy / (3 * a)];
     }
     return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   }
