@@ -273,18 +273,21 @@
   /* ------------------------------------------------------------------ GPS */
   function startGPS() {
     if (A.gps.on) return;
-    var Src = A.mode === 'sim' ? window.SVGpsSrc.SimGPS : window.SVGpsSrc.RealGPS;
-    A.gps.src = new Src(onReading, onGpsState);
+    var Src = A.mode === 'sim' ? window.SVGpsSrc.SimGPS : window.SVGpsSrc.RealGPS, src;
+    // answers that arrive after GPS was turned off (or off and on again) belong to an older source: ignored
+    src = A.gps.src = new Src(function (r) { if (A.gps.src === src) onReading(r); }, function (st, msg) { if (A.gps.src === src || (st === 'denied' && !A.gps.on)) onGpsState(st, msg); });
     if (A.mode === 'sim') {
       var s = A.gps.src; s.rateMs = A.simRateMs || 1000; s.scenario = A.simScenario || 'stationary';
       s.setPosition(A.simPos || (A.hole ? A.hole.origin : A.course.holes[0].origin));
+      if (A.simWalk && s.scenario === 'walk') { s.setPath(A.simWalk.path); s.walkM = A.simWalk.walkM; s.speed = A.simWalk.speed; }   // a practice walk goes on where it stopped
     }
-    A.gps.on = true; A.gps.last = null; A.gps.state = 'starting'; A.gps.src.start(); renderGps();
+    A.gps.on = true; A.gps.last = null; A.gps.state = 'starting'; A.gps.src.start(); renderGps(); if (A.hooks.gps) A.hooks.gps();
   }
   function stopGPS() {
     if (A.gps.src) A.gps.src.stop();
-    A.gps.on = false; A.gps.src = null; A.gps.state = 'off'; A.gps.msg = ''; A.map && (A.map.data.gps = null);
-    renderGps(); A.map && A.map.draw();
+    A.simWalk = A.gps.src && A.gps.src.path ? { path: A.gps.src.path, walkM: A.gps.src.walkM, speed: A.gps.src.speed } : null;
+    A.gps.last = null; A.gps.on = false; A.gps.src = null; A.gps.state = 'off'; A.gps.msg = ''; A.map && (A.map.data.gps = null);
+    renderGps(); A.map && A.map.draw(); if (A.hooks.gps) A.hooks.gps();
   }
   function onGpsState(state, msg) { A.gps.state = state; A.gps.msg = msg; if (state === 'denied') { A.gps.on = false; A.gps.src = null; toast(msg, 7000); } renderGps(); }
   function onReading(r) {
@@ -297,10 +300,12 @@
   }
   function renderGps() {
     var pill = $('gpsPill'), txt = $('gpsText'), shape = pill.querySelector('.shape'), now = Date.now(), r = A.gps.last;
-    pill.className = 'gpspill';
+    pill.className = 'gpspill'; pill.setAttribute('aria-pressed', String(A.gps.on));
+    var sw = pill.querySelector('.sw'); if (!sw) { sw = document.createElement('span'); pill.appendChild(sw); }
+    sw.className = 'sw' + (A.gps.on ? ' on' : ''); var lab = A.gps.on ? 'ON<small>tap to stop</small>' : 'OFF<small>tap to start</small>'; if (sw.innerHTML !== lab) sw.innerHTML = lab;
     if (!A.gps.on) {
       pill.classList.add('off'); shape.textContent = '○';
-      txt.textContent = A.gps.state === 'denied' ? 'GPS OFF — permission denied (tap for help)' : 'GPS OFF — tap to turn on';
+      txt.textContent = A.gps.state === 'denied' ? 'GPS OFF: permission denied' : 'GPS OFF';
       if (A.map) { A.map.data.gps = null; A.map.draw(); } return;
     }
     if (!r) { pill.classList.add('wait'); shape.textContent = '…'; txt.textContent = (A.mode === 'sim' ? 'SIM ' : '') + (A.gps.msg || 'Waiting for GPS fix…'); if (A.map) { A.map.data.gps = null; A.map.draw(); } return; }
@@ -320,12 +325,21 @@
   setInterval(function () { if (!$('survey').hidden) renderGps(); }, 1000);
   $('gpsPill').onclick = function () {
     if (A.gps.on) {
-      if (A.busy && A.busy.kind === 'trace') return toast('Stop the trace before turning GPS off.');
-      confirmSheet('Turn GPS off?', 'Location monitoring stops completely.', 'Turn off', stopGPS);
+      gpsOff();
     } else if (A.gps.state === 'denied') {
       sheet('<h2>Location permission</h2><p>' + esc(A.gps.msg) + '</p><div class="row"><button data-a="x">Close</button><button data-a="t" class="primary">Try again</button></div>', { x: closeSheet, t: function () { closeSheet(); A.gps.state = 'off'; startGPS(); } });
     } else startGPS();
   };
+  /* One tap turns GPS off. While a capture is using it, say what would happen first; nothing recorded is lost either way. */
+  function gpsOff() {
+    var b = A.busy, stop = stopGPS;
+    if (b && !$('sheet').hidden) return toast('Save or discard this capture first, then turn GPS off.', 4000);
+    if (b && b.kind === 'trace') return sheet('<h2>You are recording an outline</h2><p>Turning GPS off pauses it. The part you walked is kept, and you can turn GPS on and resume. The piece in between will be a gap.</p><div class="opts"><button data-a="x" class="primary">Keep GPS on and keep recording</button><button data-a="off" class="danger">Pause the recording and turn GPS off</button></div>',
+      { x: closeSheet, off: function () { closeSheet(); if (A.busy !== b) return stop(); if (!b.paused) { b.paused = true; b.raw.push({ mark: 'pause', t: Date.now() }); } stopGPS(); saveDraft(true); traceUpdate(true); toast('Recording paused, GPS is off. Tap Resume to go on.', 4000); } });
+    if (b && (b.kind === 'avg' || b.kind === 'quick')) return sheet('<h2>You are capturing a point</h2><p>Turning GPS off cancels this point. The raw readings so far are kept, but no point is saved.</p><div class="opts"><button data-a="x" class="primary">Keep GPS on and finish the point</button><button data-a="off" class="danger">Cancel the point and turn GPS off</button></div>',
+      { x: closeSheet, off: function () { closeSheet(); if (A.busy === b) { saveRawOnly(b, 'avg-cancelled'); endBusy(); } stop(); toast('Point cancelled, GPS is off. Raw readings kept.'); } });
+    stop();
+  }
   var lastSuggestAt = 0;
   function maybeSuggest() { if (Date.now() - lastSuggestAt > 3000) { lastSuggestAt = Date.now(); updateSuggest(); } }
   function updateSuggest() {
@@ -653,7 +667,7 @@
       '<div class="stat"><span class="k">Points</span><span>' + pr.points.length + ' · ' + Math.round(len) + ' m walked</span><span class="k">GPS</span><span>' + (cur ? TIER_SHAPE[GP.tier(last.acc, A.cfg)] + ' ±' + fmtAcc(last.acc) : '<b>no current fix</b>') + '</span>' +
       (pr.jumps || pr.gaps ? '<span class="k">Issues</span><span>' + pr.jumps + ' GPS jump(s) left out, ' + pr.gaps + ' interruption(s)</span>' : '') + '</div>' +
       '<div class="row"><button id="tPause">' + (b.paused ? 'Resume' : 'Pause') + '</button><button id="tUndo">Undo point</button><button id="tStop" class="primary">Stop</button></div>';
-    $('tPause').onclick = function () { b.paused = !b.paused; b.raw.push({ mark: b.paused ? 'pause' : 'resume', t: Date.now() }); saveDraft(true); traceUpdate(); };
+    $('tPause').onclick = function () { b.paused = !b.paused; if (!b.paused && !A.gps.on) startGPS(); b.raw.push({ mark: b.paused ? 'pause' : 'resume', t: Date.now() }); saveDraft(true); traceUpdate(); };
     $('tUndo').onclick = undo;
     $('tStop').onclick = function () { saveDraft(true); traceReview(); };
     saveDraft(force);
@@ -690,7 +704,7 @@
       (isPoly ? '<button data-a="close" class="primary"' + (closeOk ? '' : ' disabled') + '>Close boundary and save</button><button data-a="part"' + (n >= 2 ? '' : ' disabled') + '>Save as partial trace (not closed)</button>' : '<button data-a="line" class="primary"' + (lineOk ? '' : ' disabled') + '>Save line</button>') +
       '<button data-a="res">Resume tracing</button><button data-a="disc" class="danger">Discard trace (raw readings kept)</button></div>',
       { $modal: true, close: function () { saveTrace(true, false); }, part: function () { saveTrace(false, true); }, line: function () { saveTrace(false, !!b.target.edge); },
-        res: function () { closeSheet(); b.paused = false; b.raw.push({ mark: 'resume', t: Date.now() }); traceUpdate(true); },
+        res: function () { closeSheet(); if (!A.gps.on) startGPS(); b.paused = false; b.raw.push({ mark: 'resume', t: Date.now() }); traceUpdate(true); },
         disc: function () { confirmSheet('Discard this trace?', 'No feature change is recorded. The raw GPS readings are kept in the measurement history.', 'Discard', function () { saveTraceMeasurement(b, 'trace-discarded').then(function () { return A.store.del('drafts', draftKey()); }).then(function () { endBusy(); toast('Trace discarded'); }); }, true, traceReview); } }, { noBack: true });
   }
   function saveTraceMeasurement(b, kind) {

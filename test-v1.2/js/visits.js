@@ -238,6 +238,7 @@
     else if (G.distLL(nav.anchor.ll, me) > Math.max(6, r.acc)) { nav.course = { deg: bearing(nav.anchor.ll, me), t: Date.now() }; nav.anchor = { ll: me, t: Date.now() }; }
     if (!$('survey').hidden) { follow(); renderWhere(); }
   };
+  A.hooks.gps = function () { if (!A.gps.on) nav.anchor = nav.course = null; if (A.hole && !$('survey').hidden) { renderSeg(); if (onHole()) { renderWhere(); A.map.draw(); } } };   // turned on or off: say so at once
   function side(x, words) { var a = Math.abs(x), s = x > 0 ? 'right' : 'left'; return a < 25 ? words[0] : a < 70 ? words[1] + s : a < 115 ? words[2] + s : a < 155 ? words[3] + s : words[4]; }
   function direction(me, ll) {
     var b = bearing(me, ll), now = Date.now(), h = A.mode !== 'sim' && nav.heading && now - nav.heading.t < 3000 ? nav.heading : null, c = !h && nav.course && now - nav.course.t < 12000 ? nav.course : null, ref = h || c, rel;
@@ -248,7 +249,7 @@
   function renderWhere() {
     var a = onHole(), el = $('tbWhere'); A.map.data.nav = null; if (!a || !el) return;
     var r = U.currentReading(), sim = A.mode === 'sim', pl = place(a.t, r), what = pl.kind === 'search' ? 'the search area' : 'the old map position', arrow = '', big, sub, strip = '';
-    if (!A.gps.on) { big = 'GPS is off'; sub = 'The map still shows the place'; strip = sim ? 'end' : 'both'; }
+    if (!A.gps.on) { big = 'GPS is off'; sub = 'Use the GPS bar at the top to turn it on'; strip = sim ? 'end' : 'sim'; }
     else if (!r) { big = A.gps.last ? 'GPS lost' : 'Waiting for GPS'; sub = A.gps.last ? 'Last position is old and not used' : 'Stand in the open'; strip = sim ? 'end' : 'sim'; }
     else {
       var acc = (sim ? 'PRACTICE' : 'Live GPS') + ' ±' + Math.round(r.acc) + ' m';
@@ -261,7 +262,7 @@
     }
     el.className = 'where' + (!A.gps.on || !r ? ' off' : sim ? ' sim' : ''); el.title = 'Distance to ' + what;
     var html = arrow + '<span><b>' + big + '</b><small>' + sub + '</small></span>'; if (el.innerHTML !== html) el.innerHTML = html;
-    var st = $('tbStrip'); if (st.getAttribute('data-k') !== strip) { st.setAttribute('data-k', strip); st.innerHTML = strip === 'end' ? '<button data-s="end">Stop practice</button>' : (strip === 'both' ? '<button data-s="gps">Turn GPS on</button>' : '') + (strip ? '<button data-s="sim">Practice from home</button>' : ''); }
+    var st = $('tbStrip'); if (st.getAttribute('data-k') !== strip) { st.setAttribute('data-k', strip); st.innerHTML = strip === 'end' ? '<button data-s="end">Stop practice</button>' : (strip ? '<button data-s="sim">Practice from home</button>' : ''); }
     A.map.draw();
   }
   function renderBar() {
@@ -279,7 +280,7 @@
       '<div class="nv2"><div id="tbWhere" class="where" aria-live="off"></div><button class="primary" id="tbAct">Record what<br>I find</button></div><div id="tbStrip" class="strip2"></div>';
     $('tbGuide').onclick = guideSheet; $('tbMark').onclick = function () { markSheet(); }; $('tbAct').onclick = function () { foundSheet(); };
     $('tbList').onclick = function () { toList(t); };
-    $('tbStrip').onclick = function (e) { var b = e.target.closest('[data-s]'); if (!b) return; var k = b.getAttribute('data-s'); if (k === 'gps') showWay(); else if (k === 'sim') practise(); else endPractice(); };
+    $('tbStrip').onclick = function (e) { var b = e.target.closest('[data-s]'); if (!b) return; var k = b.getAttribute('data-s'); if (k === 'sim') practise(); else endPractice(); };
     renderWhere(); A.map.draw();
   }
   var tick = 0;
@@ -293,7 +294,7 @@
   /* Practise at home: the separate simulation store and simulated GPS walk from the tee to the place, then once around it when a trace starts. */
   function practise() {
     var a = active(); if (!a || A.busy) return; var id = a.t.id;
-    U.closeSheet(); U.stopGPS(); A.simPos = null; A.simScenario = 'walk';
+    U.closeSheet(); U.stopGPS(); A.simWalk = null; A.simPos = null; A.simScenario = 'walk';
     swap('sim', id).then(function () {
       var t = active().t, tee = A.hole.features.filter(function (f) { return f.properties['class'] === 'tee'; })[0], to = place(t, null), from = tee ? G.centroid(tee.geometry) : A.hole.origin;
       if (G.distLL(from, to.ll) < 40) from = around(to.ll, 60)[1];
@@ -303,7 +304,7 @@
   }
   function endPractice() {
     if (A.busy) return U.toast('Finish or cancel the current measurement first.'); var a = active(), id = a && a.t.id;
-    U.closeSheet(); U.stopGPS(); A.simScenario = null; A.simPos = null; swap('real', id).then(function () { U.toast('Practice ended. Back to your real survey.'); });
+    U.closeSheet(); U.stopGPS(); A.simWalk = null; A.simScenario = null; A.simPos = null; swap('real', id).then(function () { U.toast('Practice ended. Back to your real survey.'); });
   }
   function swap(mode, id) {
     A.session = null; $('simToggle').checked = mode === 'sim'; A.homeCourse = A.courseId;

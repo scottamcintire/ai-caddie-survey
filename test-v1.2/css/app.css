@@ -107,3 +107,5 @@ details{margin:10px 0;border:2px solid var(--line);border-radius:12px;padding:0 
 @media (max-height:720px){.lv3 canvas{height:76px}}
 @media (max-height:640px){.where b{font-size:20px}.nv2 .primary,.where{min-height:50px}.nv2 .primary{font-size:15px}#survey.nav .suggest{display:none}.mapbtns{flex-direction:row}}
 @media (max-width:360px){.tbar{padding:6px 5px}.zoomseg button{font-size:13px}.tabs button{font-size:13px}.nv2 .primary{padding:4px 8px}}
+/* the GPS bar is one on/off button: state on the right, reading on the left */
+#gpsText{flex:1;min-width:0;line-height:1.2}.sw{flex:none;margin:-2px -8px -2px 0;min-width:86px;text-align:center;border-radius:16px;padding:3px 10px;background:#555;color:#fff;font-weight:800;font-size:15px;line-height:1.1}.sw.on{background:var(--ok);color:#04240f}.sw small{display:block;font-size:11px;font-weight:600}
